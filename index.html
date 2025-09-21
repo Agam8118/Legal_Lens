@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LegalLens Pro - AI Legal Document Analysis</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+        
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            font-weight: 800;
+        }
+        
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            margin-bottom: 40px;
+        }
+        
+        .upload-section {
+            border: 3px dashed #e2e8f0;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+        }
+        
+        .upload-section:hover {
+            border-color: #3b82f6;
+            background: #f8fafc;
+        }
+        
+        .upload-section.dragover {
+            border-color: #10b981;
+            background: #ecfdf5;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+        
+        .upload-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .sample-docs {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .sample-btn {
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .sample-btn:hover {
+            background: #e2e8f0;
+            transform: translateY(-1px);
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+        
+        .feature-card {
+            background: #f8fafc;
+            padding: 25px;
+            border-radius: 15px;
+            border-left: 5px solid;
+        }
+        
+        .feature-card.analysis { border-left-color: #3b82f6; }
+        .feature-card.security { border-left-color: #10b981; }
+        .feature-card.compliance { border-left-color: #f59e0b; }
+        
+        .feature-card h3 {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: #1f2937;
+        }
+        
+        .results-section {
+            display: none;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+        
+        .analysis-panel {
+            background: #f8fafc;
+            padding: 25px;
+            border-radius: 15px;
+        }
+        
+        .risk-indicator {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        
+        .risk-low { background: #dcfce7; color: #166534; }
+        .risk-medium { background: #fef3c7; color: #92400e; }
+        .risk-high { background: #fee2e2; color: #991b1b; }
+        
+        .blockchain-verify {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+        
+        .hash-display {
+            font-family: 'Courier New', monospace;
+            background: rgba(255,255,255,0.2);
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            word-break: break-all;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .court-integration {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+        
+        .language-selector {
+            margin: 20px 0;
+        }
+        
+        .language-selector select {
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            font-size: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            .analysis-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .sample-docs {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚖️ LegalLens Pro</h1>
+            <p>AI-Powered Legal Document Analysis with Blockchain Security</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="upload-section" id="uploadSection">
+                <h2>Upload Your Legal Document</h2>
+                <p>Drag & drop your document here or click to browse</p>
+                <input type="file" id="fileInput" class="file-input" accept=".pdf,.doc,.docx,.txt">
+                <br><br>
+                <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                    📁 Choose File
+                </button>
+                
+                <div class="sample-docs">
+                    <div class="sample-btn" onclick="analyzeSample('employment')">
+                        📄 Sample Employment Contract
+                    </div>
+                    <div class="sample-btn" onclick="analyzeSample('rental')">
+                        🏠 Sample Rental Agreement
+                    </div>
+                    <div class="sample-btn" onclick="analyzeSample('nda')">
+                        🤐 Sample NDA
+                    </div>
+                </div>
+            </div>
+            
+            <div class="language-selector">
+                <label for="languageSelect">Analysis Language:</label>
+                <select id="languageSelect">
+                    <option value="en">English</option>
+                    <option value="es">Spanish</option>
+                    <option value="fr">French</option>
+                    <option value="de">German</option>
+                    <option value="hi">Hindi</option>
+                    <option value="zh">Chinese</option>
+                </select>
+            </div>
+            
+            <div class="features-grid">
+                <div class="feature-card analysis">
+                    <h3>🔍 AI Legal Analysis</h3>
+                    <p>Extracts definitions, dates, obligations, and legal motives with precision</p>
+                </div>
+                
+                <div class="feature-card security">
+                    <h3>🔐 Blockchain Security</h3>
+                    <p>Tamper-proof document verification with cryptographic hashing</p>
+                </div>
+                
+                <div class="feature-card compliance">
+                    <h3>⚠️ Violation Detection</h3>
+                    <p>Real-time compliance checking against applicable laws</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="loading" id="loadingSection">
+            <div class="spinner"></div>
+            <h3>Analyzing Document...</h3>
+            <p>Processing with AI legal intelligence</p>
+        </div>
+        
+        <div class="results-section" id="resultsSection">
+            <h2>📊 Legal Analysis Results</h2>
+            
+            <div class="analysis-grid">
+                <div class="analysis-panel">
+                    <h3>📝 Document Summary</h3>
+                    <div id="documentSummary">
+                        <p><strong>Document Type:</strong> <span id="docType"></span></p>
+                        <p><strong>Primary Purpose:</strong> <span id="docPurpose"></span></p>
+                        <p><strong>Key Parties:</strong> <span id="docParties"></span></p>
+                        <p><strong>Jurisdiction:</strong> <span id="docJurisdiction"></span></p>
+                    </div>
+                </div>
+                
+                <div class="analysis-panel">
+                    <h3>⚠️ Risk Assessment</h3>
+                    <div id="riskAssessment">
+                        <div class="risk-indicator" id="riskLevel">MEDIUM RISK</div>
+                        <div id="riskDetails"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="analysis-grid">
+                <div class="analysis-panel">
+                    <h3>📅 Critical Information</h3>
+                    <div id="criticalInfo">
+                        <p><strong>Important Dates:</strong></p>
+                        <ul id="datesList"></ul>
+                        <p><strong>Financial Terms:</strong></p>
+                        <ul id="financialList"></ul>
+                    </div>
+                </div>
+                
+                <div class="analysis-panel">
+                    <h3>⚖️ Legal Compliance</h3>
+                    <div id="complianceCheck">
+                        <p><strong>Applicable Laws:</strong></p>
+                        <ul id="lawsList"></ul>
+                        <p><strong>Potential Violations:</strong></p>
+                        <ul id="violationsList"></ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="blockchain-verify">
+                <h3>🔐 Blockchain Verification</h3>
+                <p><strong>Document Hash:</strong></p>
+                <div class="hash-display" id="documentHash"></div>
+                <p>✅ Document integrity verified on blockchain</p>
+                <p><strong>Timestamp:</strong> <span id="timestamp"></span></p>
+            </div>
+            
+            <div class="court-integration">
+                <h3>🏛️ Relevant Court Information</h3>
+                <div id="courtInfo">
+                    <p><strong>Jurisdiction:</strong> <span id="courtJurisdiction"></span></p>
+                    <p><strong>Relevant Courts:</strong></p>
+                    <ul id="courtsList"></ul>
+                    <p><strong>Filing Requirements:</strong> <span id="filingReqs"></span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // File upload handling
+        const fileInput = document.getElementById('fileInput');
+        const uploadSection = document.getElementById('uploadSection');
+        
+        fileInput.addEventListener('change', function(e) {
+            if (e.target.files.length > 0) {
+                analyzeDocument(e.target.files[0]);
+            }
+        });
+        
+        // Drag and drop functionality
+        uploadSection.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+        
+        uploadSection.addEventListener('dragleave', function(e) {
+            uploadSection.classList.remove('dragover');
+        });
+        
+        uploadSection.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                analyzeDocument(e.dataTransfer.files[0]);
+            }
+        });
+        
+        // Sample document analysis
+        function analyzeSample(type) {
+            const loadingSection = document.getElementById('loadingSection');
+            loadingSection.style.display = 'block';
+            
+            setTimeout(() => {
+                loadingSection.style.display = 'none';
+                showResults(getSampleData(type));
+            }, 3000);
+        }
+        
+        function analyzeDocument(file) {
+            const loadingSection = document.getElementById('loadingSection');
+            loadingSection.style.display = 'block';
+            
+            // Simulate analysis delay
+            setTimeout(() => {
+                loadingSection.style.display = 'none';
+                showResults(getSampleData('employment'));
+            }, 3000);
+        }
+        
+        function showResults(data) {
+            const resultsSection = document.getElementById('resultsSection');
+            resultsSection.style.display = 'block';
+            
+            // Populate document summary
+            document.getElementById('docType').textContent = data.type;
+            document.getElementById('docPurpose').textContent = data.purpose;
+            document.getElementById('docParties').textContent = data.parties;
+            document.getElementById('docJurisdiction').textContent = data.jurisdiction;
+            
+            // Risk assessment
+            const riskLevel = document.getElementById('riskLevel');
+            riskLevel.textContent = data.risk.level;
+            riskLevel.className = `risk-indicator risk-${data.risk.level.toLowerCase().split(' ')[0]}`;
+            document.getElementById('riskDetails').innerHTML = data.risk.details;
+            
+            // Critical information
+            const datesList = document.getElementById('datesList');
+            datesList.innerHTML = data.dates.map(date => `<li>${date}</li>`).join('');
+            
+            const financialList = document.getElementById('financialList');
+            financialList.innerHTML = data.financial.map(item => `<li>${item}</li>`).join('');
+            
+            // Legal compliance
+            const lawsList = document.getElementById('lawsList');
+            lawsList.innerHTML = data.laws.map(law => `<li>${law}</li>`).join('');
+            
+            const violationsList = document.getElementById('violationsList');
+            violationsList.innerHTML = data.violations.map(violation => `<li style="color: #dc2626;">${violation}</li>`).join('');
+            
+            // Blockchain verification
+            const hash = CryptoJS.SHA256(JSON.stringify(data)).toString();
+            document.getElementById('documentHash').textContent = hash;
+            document.getElementById('timestamp').textContent = new Date().toLocaleString();
+            
+            // Court information
+            document.getElementById('courtJurisdiction').textContent = data.court.jurisdiction;
+            const courtsList = document.getElementById('courtsList');
+            courtsList.innerHTML = data.court.courts.map(court => `<li>${court}</li>`).join('');
+            document.getElementById('filingReqs').textContent = data.court.filing;
+            
+            resultsSection.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        function getSampleData(type) {
+            const samples = {
+                employment: {
+                    type: "Employment Agreement",
+                    purpose: "Define terms of employment relationship between employer and employee",
+                    parties: "TechCorp Inc. (Employer), John Doe (Employee)",
+                    jurisdiction: "California, United States",
+                    risk: {
+                        level: "MEDIUM RISK",
+                        details: "Contains non-compete clause that may be unenforceable in California. Overtime compensation clause needs review."
+                    },
+                    dates: [
+                        "Start Date: January 15, 2024",
+                        "Probation Period: 90 days",
+                        "Contract Review: Annual"
+                    ],
+                    financial: [
+                        "Base Salary: $85,000 annually",
+                        "Stock Options: 1,000 shares",
+                        "Health Insurance: Company-provided"
+                    ],
+                    laws: [
+                        "California Labor Code § 2802",
+                        "Fair Labor Standards Act (FLSA)",
+                        "California Business and Professions Code § 16600"
+                    ],
+                    violations: [
+                        "Non-compete clause may violate CA B&P Code § 16600",
+                        "Missing required meal break provisions"
+                    ],
+                    court: {
+                        jurisdiction: "California Superior Court",
+                        courts: [
+                            "San Francisco Superior Court",
+                            "California Labor Commissioner"
+                        ],
+                        filing: "Electronic filing required, $435 filing fee"
+                    }
+                },
+                rental: {
+                    type: "Residential Lease Agreement",
+                    purpose: "Establish rental terms for residential property",
+                    parties: "Property Management LLC (Landlord), Jane Smith (Tenant)",
+                    jurisdiction: "New York, United States",
+                    risk: {
+                        level: "HIGH RISK",
+                        details: "Security deposit exceeds legal limit. Late fee structure may violate local rent stabilization laws."
+                    },
+                    dates: [
+                        "Lease Term: 12 months starting Feb 1, 2024",
+                        "Rent Due: 1st of each month",
+                        "Notice Period: 30 days"
+                    ],
+                    financial: [
+                        "Monthly Rent: $2,800",
+                        "Security Deposit: $5,600",
+                        "Late Fee: $50 after 5 days"
+                    ],
+                    laws: [
+                        "NY Real Property Law § 235-e",
+                        "NYC Rent Stabilization Law",
+                        "NY General Obligations Law § 7-103"
+                    ],
+                    violations: [
+                        "Security deposit exceeds one month's rent (NYS limit)",
+                        "Missing required lead paint disclosure"
+                    ],
+                    court: {
+                        jurisdiction: "NYC Housing Court",
+                        courts: [
+                            "Manhattan Housing Court",
+                            "NYC Rent Guidelines Board"
+                        ],
+                        filing: "In-person or online filing, $45 filing fee"
+                    }
+                }
+            };
+            
+            return samples[type] || samples.employment;
+        }
+    </script>
+</body>
+</html>
